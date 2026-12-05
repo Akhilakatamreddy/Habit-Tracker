@@ -1,0 +1,13 @@
+package uk.ac.tees.mad.s3603252.habittracker
+
+import android.app.Application
+
+class HabitTrackerApp : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+    }
+}
