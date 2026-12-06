@@ -79,7 +79,15 @@ fun AppNavHost() {
                 })
             }
             composable(Screen.Home.route) { HomeScreen() }
-            composable(Screen.AddHabit.route) { AddHabitScreen() }
+            composable(Screen.AddHabit.route) {
+                AddHabitScreen(onSaved = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                })
+            }
             composable(Screen.Stats.route) { StatsScreen() }
             composable(Screen.Settings.route) { SettingsScreen() }
         }
