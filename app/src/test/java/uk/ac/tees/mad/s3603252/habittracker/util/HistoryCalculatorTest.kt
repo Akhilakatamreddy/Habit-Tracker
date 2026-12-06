@@ -54,4 +54,13 @@ class HistoryCalculatorTest {
         val h = HistoryCalculator.lastDays(setOf(saturday), monToFri, today)
         assertEquals(DayStatus.DONE, h.days[27])
     }
+
+    @Test
+    fun daysBeforeHabitExisted_areNotCountedAsMissed() {
+        // Habit created 3 days ago, nothing ticked yet.
+        val h = HistoryCalculator.lastDays(emptySet(), everyDay, today, startDay = today - 3)
+        assertEquals(DayStatus.NOT_SCHEDULED, h.days[25]) // 4 days ago: before the habit
+        assertEquals(DayStatus.MISSED, h.days[26])        // 3 days ago: first day
+        assertEquals(3, h.scheduledCount)                 // 3, 2 and 1 days ago
+    }
 }

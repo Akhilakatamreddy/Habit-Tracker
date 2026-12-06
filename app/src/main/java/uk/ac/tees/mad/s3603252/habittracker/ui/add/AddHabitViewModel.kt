@@ -33,16 +33,32 @@ class AddHabitViewModel(
         }
     }
 
-    fun save(name: String, colorArgb: Int, daysMask: Int, onDone: () -> Unit) {
+    fun save(
+        name: String,
+        colorArgb: Int,
+        daysMask: Int,
+        reminderMinutes: Int?,
+        onDone: () -> Unit
+    ) {
         viewModelScope.launch {
             val existing = _habit.value
             if (editingId != null && existing != null) {
                 repository.updateHabit(
-                    existing.copy(name = name.trim(), colorArgb = colorArgb, daysMask = daysMask)
+                    existing.copy(
+                        name = name.trim(),
+                        colorArgb = colorArgb,
+                        daysMask = daysMask,
+                        reminderMinutes = reminderMinutes
+                    )
                 )
             } else {
                 repository.addHabit(
-                    Habit(name = name.trim(), colorArgb = colorArgb, daysMask = daysMask)
+                    Habit(
+                        name = name.trim(),
+                        colorArgb = colorArgb,
+                        daysMask = daysMask,
+                        reminderMinutes = reminderMinutes
+                    )
                 )
             }
             onDone()

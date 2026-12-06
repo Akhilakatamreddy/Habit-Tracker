@@ -15,21 +15,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -46,6 +53,9 @@ private val habitColors = listOf(
     0xFFFB8C00.toInt(), 0xFFE53935.toInt(), 0xFF00897B.toInt()
 )
 
+private fun formatTime(minutes: Int): String =
+    String.format(Locale.getDefault(), "%02d:%02d", minutes / 60, minutes % 60)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddHabitScreen(
@@ -56,6 +66,9 @@ fun AddHabitScreen(
     var colorArgb by rememberSaveable { mutableIntStateOf(habitColors.first()) }
     var daysMask by rememberSaveable { mutableIntStateOf(DayMask.ALL) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
+    // Minutes after midnight, or -1 for "no reminder".
+    var reminder by rememberSaveable { mutableIntStateOf(-1) }
+    var showTimePicker by remember { mutableStateOf(false) }
 
     val existing by viewModel.habit.collectAsStateWithLifecycle()
     val isEditing = viewModel.editingId != null
@@ -66,6 +79,7 @@ fun AddHabitScreen(
             name = it.name
             colorArgb = it.colorArgb
             daysMask = it.daysMask
+            reminder = it.reminderMinutes ?: -1
         }
     }
 
@@ -114,6 +128,19 @@ fun AddHabitScreen(
                 }
             }
 
+            Text("Reminder", style = MaterialTheme.typography.titleMedium)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(onClick = { showTimePicker = true }) {
+                    Text(if (reminder >= 0) formatTime(reminder) else "Set reminder time")
+                }
+                if (reminder >= 0) {
+                    TextButton(onClick = { reminder = -1 }) { Text("Clear") }
+                }
+            }
+
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             Button(
@@ -121,10 +148,13 @@ fun AddHabitScreen(
                     when {
                         name.isBlank() -> error = "Please enter a name."
                         daysMask == 0 -> error = "Pick at least one day."
-                        else -> viewModel.save(name, colorArgb, daysMask) {
+                        else -> viewModel.save(
+                            name, colorArgb, daysMask, reminder.takeIf { it >= 0 }
+                        ) {
                             name = ""
                             colorArgb = habitColors.first()
                             daysMask = DayMask.ALL
+                            reminder = -1
                             onSaved()
                         }
                     }
@@ -132,5 +162,28 @@ fun AddHabitScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (isEditing) "Save changes" else "Save habit") }
         }
+    }
+
+    if (showTimePicker) {
+        val initial = if (reminder >= 0) reminder else 8 * 60
+        val timeState = rememberTimePickerState(
+            initialHour = initial / 60,
+            initialMinute = initial % 60,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text("Reminder time") },
+            text = { TimeInput(state = timeState) },
+            confirmButton = {
+                TextButton(onClick = {
+                    reminder = timeState.hour * 60 + timeState.minute
+                    showTimePicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
+            }
+        )
     }
 }

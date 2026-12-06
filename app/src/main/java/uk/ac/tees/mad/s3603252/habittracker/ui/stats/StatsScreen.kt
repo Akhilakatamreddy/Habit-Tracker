@@ -87,16 +87,17 @@ fun StatsScreen(viewModel: StatsViewModel = viewModel(factory = StatsViewModel.F
                                     val base = Modifier.size(18.dp).clip(shape)
                                     val cell = when (status) {
                                         DayStatus.DONE -> base.background(habitColor)
-                                        DayStatus.MISSED -> base.background(MaterialTheme.colorScheme.surfaceVariant)
+                                        DayStatus.MISSED ->
+                                            base.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f))
                                         DayStatus.OPEN -> base.border(1.5.dp, habitColor, shape)
                                         DayStatus.NOT_SCHEDULED ->
-                                            base.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
+                                            base.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
                                     }
                                     Box(modifier = cell)
                                 }
                             }
                             Text(
-                                text = "Filled = done  ·  grey = missed  ·  outline = today  ·  faint = not scheduled",
+                                text = "Filled = done  ·  dark grey = missed  ·  outline = today  ·  faint = not scheduled",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }

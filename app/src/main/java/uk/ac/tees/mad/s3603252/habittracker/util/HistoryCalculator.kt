@@ -6,7 +6,7 @@ enum class DayStatus {
     DONE,           // ticked that day
     MISSED,         // scheduled, in the past, not ticked
     OPEN,           // scheduled today, not ticked yet
-    NOT_SCHEDULED   // the habit does not repeat on that weekday
+    NOT_SCHEDULED   // not scheduled that weekday, or before the habit existed
 }
 
 data class History(
@@ -17,12 +17,22 @@ data class History(
 
 object HistoryCalculator {
 
-    fun lastDays(doneDays: Set<Long>, daysMask: Int, today: Long, length: Int = 30): History {
+    /**
+     * @param startDay first day the habit existed (epoch day). Earlier days never count as missed.
+     */
+    fun lastDays(
+        doneDays: Set<Long>,
+        daysMask: Int,
+        today: Long,
+        length: Int = 30,
+        startDay: Long = Long.MIN_VALUE
+    ): History {
         val days = (length - 1 downTo 0).map { offset ->
             val day = today - offset
             val scheduled = DayMask.isActive(daysMask, LocalDate.ofEpochDay(day).dayOfWeek)
             when {
                 day in doneDays -> DayStatus.DONE
+                day < startDay -> DayStatus.NOT_SCHEDULED
                 scheduled && day == today -> DayStatus.OPEN
                 scheduled -> DayStatus.MISSED
                 else -> DayStatus.NOT_SCHEDULED

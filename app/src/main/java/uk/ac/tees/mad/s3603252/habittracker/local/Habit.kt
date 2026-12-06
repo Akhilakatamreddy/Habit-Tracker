@@ -13,5 +13,7 @@ data class Habit(
     // 127 (0b1111111) means every day.
     val daysMask: Int = 127,
     val createdAt: Long = System.currentTimeMillis(),
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+    // Reminder time as minutes after midnight (8:30am = 510). null = no reminder.
+    val reminderMinutes: Int? = null
 )
