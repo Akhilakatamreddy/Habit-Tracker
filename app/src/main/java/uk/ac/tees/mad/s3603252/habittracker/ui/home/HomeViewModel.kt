@@ -16,8 +16,14 @@ import uk.ac.tees.mad.s3603252.habittracker.HabitTrackerApp
 import uk.ac.tees.mad.s3603252.habittracker.data.HabitRepository
 import uk.ac.tees.mad.s3603252.habittracker.data.local.Habit
 import uk.ac.tees.mad.s3603252.habittracker.util.DayMask
+import uk.ac.tees.mad.s3603252.habittracker.util.StreakCalculator
 
-data class HabitItem(val habit: Habit, val done: Boolean)
+data class HabitItem(
+    val habit: Habit,
+    val done: Boolean,
+    val currentStreak: Int,
+    val bestStreak: Int
+)
 
 class HomeViewModel(private val repository: HabitRepository) : ViewModel() {
 
@@ -26,21 +32,25 @@ class HomeViewModel(private val repository: HabitRepository) : ViewModel() {
 
     val items: StateFlow<List<HabitItem>> = combine(
         repository.habits,
-        repository.logsForDay(todayEpochDay)
-    ) { habits, logs ->
-        val doneIds = logs.map { it.habitId }.toSet()
+        repository.logsForDay(todayEpochDay),
+        repository.allLogs
+    ) { habits, todayLogs, allLogs ->
+        val doneIds = todayLogs.map { it.habitId }.toSet()
+        val daysByHabit = allLogs.groupBy({ it.habitId }, { it.epochDay })
         habits
             .filter { DayMask.isActive(it.daysMask, today.dayOfWeek) }
-            .map { HabitItem(it, it.id in doneIds) }
+            .map { habit ->
+                val streak = StreakCalculator.calculate(
+                    doneDays = (daysByHabit[habit.id] ?: emptyList()).toSet(),
+                    daysMask = habit.daysMask,
+                    today = todayEpochDay
+                )
+                HabitItem(habit, habit.id in doneIds, streak.current, streak.best)
+            }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun setDone(habit: Habit, done: Boolean) {
         viewModelScope.launch { repository.setCompleted(habit.id, todayEpochDay, done) }
-    }
-
-    fun addHabit(name: String) {
-        if (name.isBlank()) return
-        viewModelScope.launch { repository.addHabit(Habit(name = name.trim())) }
     }
 
     fun deleteHabit(habit: Habit) {

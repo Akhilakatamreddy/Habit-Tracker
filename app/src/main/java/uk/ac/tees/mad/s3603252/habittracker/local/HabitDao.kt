@@ -34,6 +34,9 @@ interface HabitDao {
     @Query("SELECT * FROM habit_logs WHERE epochDay = :epochDay")
     fun observeLogsForDay(epochDay: Long): Flow<List<HabitLog>>
 
+    @Query("SELECT * FROM habit_logs")
+    fun observeAllLogs(): Flow<List<HabitLog>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertLog(log: HabitLog)
 

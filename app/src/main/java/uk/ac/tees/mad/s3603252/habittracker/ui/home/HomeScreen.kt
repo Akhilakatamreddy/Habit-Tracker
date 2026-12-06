@@ -90,6 +90,9 @@ fun HomeScreen(
                                     )
                                 }
                             },
+                            supportingContent = {
+                                Text("Streak: ${item.currentStreak}  ·  Best: ${item.bestStreak}")
+                            },
                             trailingContent = {
                                 IconButton(onClick = { habitToDelete = item.habit }) {
                                     Icon(Icons.Filled.Delete, contentDescription = "Delete habit")

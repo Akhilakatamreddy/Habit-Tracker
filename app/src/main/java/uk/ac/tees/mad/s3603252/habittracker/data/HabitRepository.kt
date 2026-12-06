@@ -1,6 +1,5 @@
 package uk.ac.tees.mad.s3603252.habittracker.data
 
-
 import kotlinx.coroutines.flow.Flow
 import uk.ac.tees.mad.s3603252.habittracker.data.local.Habit
 import uk.ac.tees.mad.s3603252.habittracker.data.local.HabitDao
@@ -9,6 +8,8 @@ import uk.ac.tees.mad.s3603252.habittracker.data.local.HabitLog
 class HabitRepository(private val dao: HabitDao) {
 
     val habits: Flow<List<Habit>> = dao.observeHabits()
+
+    val allLogs: Flow<List<HabitLog>> = dao.observeAllLogs()
 
     fun habit(id: Long): Flow<Habit?> = dao.observeHabit(id)
 
