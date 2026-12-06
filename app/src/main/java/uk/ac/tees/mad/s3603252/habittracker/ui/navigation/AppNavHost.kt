@@ -78,7 +78,11 @@ fun AppNavHost() {
                     }
                 })
             }
-            composable(Screen.Home.route) { HomeScreen() }
+            composable(Screen.Home.route) {
+                HomeScreen(onEdit = { id ->
+                    navController.navigate(Screen.EditHabit.createRoute(id))
+                })
+            }
             composable(Screen.AddHabit.route) {
                 AddHabitScreen(onSaved = {
                     navController.navigate(Screen.Home.route) {

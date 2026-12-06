@@ -24,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -55,7 +57,19 @@ fun AddHabitScreen(
     var daysMask by rememberSaveable { mutableIntStateOf(DayMask.ALL) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("New habit") }) }) { padding ->
+    val existing by viewModel.habit.collectAsStateWithLifecycle()
+    val isEditing = viewModel.editingId != null
+
+    // When editing, fill the form with the habit being edited.
+    LaunchedEffect(existing) {
+        existing?.let {
+            name = it.name
+            colorArgb = it.colorArgb
+            daysMask = it.daysMask
+        }
+    }
+
+    Scaffold(topBar = { TopAppBar(title = { Text(if (isEditing) "Edit habit" else "New habit") }) }) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -116,7 +130,7 @@ fun AddHabitScreen(
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Save habit") }
+            ) { Text(if (isEditing) "Save changes" else "Save habit") }
         }
     }
 }

@@ -1,25 +1,27 @@
 package uk.ac.tees.mad.s3603252.habittracker.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,31 +33,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import uk.ac.tees.mad.s3603252.habittracker.data.local.Habit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)) {
+fun HomeScreen(
+    onEdit: (Long) -> Unit,
+    viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
+) {
     val items by viewModel.items.collectAsStateWithLifecycle()
-    var showDialog by remember { mutableStateOf(false) }
-    var newName by remember { mutableStateOf("") }
+    var habitToDelete by remember { mutableStateOf<Habit?>(null) }
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("Today") }) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { showDialog = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add habit")
-            }
-        }
-    ) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Today") }) }) { padding ->
         if (items.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center
-            ) { Text("No habits for today. Tap + to add one.") }
+            ) { Text("No habits for today. Use the Add tab to create one.") }
         } else {
             LazyColumn(
                 modifier = Modifier.padding(padding),
@@ -63,7 +63,11 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Fact
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(items, key = { it.habit.id }) { item ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onEdit(item.habit.id) }
+                    ) {
                         ListItem(
                             leadingContent = {
                                 Checkbox(
@@ -72,13 +76,22 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Fact
                                 )
                             },
                             headlineContent = {
-                                Text(
-                                    text = item.habit.name,
-                                    textDecoration = if (item.done) TextDecoration.LineThrough else null
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(12.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(item.habit.colorArgb))
+                                    )
+                                    Text(
+                                        text = item.habit.name,
+                                        modifier = Modifier.padding(start = 8.dp),
+                                        textDecoration = if (item.done) TextDecoration.LineThrough else null
+                                    )
+                                }
                             },
                             trailingContent = {
-                                IconButton(onClick = { viewModel.deleteHabit(item.habit) }) {
+                                IconButton(onClick = { habitToDelete = item.habit }) {
                                     Icon(Icons.Filled.Delete, contentDescription = "Delete habit")
                                 }
                             }
@@ -89,27 +102,19 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Fact
         }
     }
 
-    if (showDialog) {
+    habitToDelete?.let { habit ->
         AlertDialog(
-            onDismissRequest = { showDialog = false },
-            title = { Text("New habit") },
-            text = {
-                OutlinedTextField(
-                    value = newName,
-                    onValueChange = { newName = it },
-                    label = { Text("Name") },
-                    singleLine = true
-                )
-            },
+            onDismissRequest = { habitToDelete = null },
+            title = { Text("Delete habit?") },
+            text = { Text("\"${habit.name}\" and its history will be removed.") },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.addHabit(newName)
-                    newName = ""
-                    showDialog = false
-                }) { Text("Add") }
+                    viewModel.deleteHabit(habit)
+                    habitToDelete = null
+                }) { Text("Delete") }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { habitToDelete = null }) { Text("Cancel") }
             }
         )
     }
