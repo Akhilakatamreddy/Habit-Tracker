@@ -17,14 +17,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,12 +41,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import uk.ac.tees.mad.s3603252.habittracker.data.local.Habit
 import uk.ac.tees.mad.s3603252.habittracker.util.DayStatus
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun StatsScreen(viewModel: StatsViewModel = viewModel(factory = StatsViewModel.Factory)) {
     val stats by viewModel.stats.collectAsStateWithLifecycle()
+    var habitToDelete by remember { mutableStateOf<Habit?>(null) }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Stats") }) }) { padding ->
         if (stats.isEmpty()) {
@@ -61,7 +72,10 @@ fun StatsScreen(viewModel: StatsViewModel = viewModel(factory = StatsViewModel.F
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .size(12.dp)
@@ -71,8 +85,13 @@ fun StatsScreen(viewModel: StatsViewModel = viewModel(factory = StatsViewModel.F
                                 Text(
                                     text = item.habit.name,
                                     style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.padding(start = 8.dp)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(start = 8.dp)
                                 )
+                                IconButton(onClick = { habitToDelete = item.habit }) {
+                                    Icon(Icons.Filled.Delete, contentDescription = "Delete habit")
+                                }
                             }
                             Text(
                                 text = "Last 30 days: ${h.doneCount} of ${h.scheduledCount} days ($percent%)",
@@ -105,5 +124,22 @@ fun StatsScreen(viewModel: StatsViewModel = viewModel(factory = StatsViewModel.F
                 }
             }
         }
+    }
+
+    habitToDelete?.let { habit ->
+        AlertDialog(
+            onDismissRequest = { habitToDelete = null },
+            title = { Text("Delete habit?") },
+            text = { Text("\"${habit.name}\" and its history will be removed.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteHabit(habit)
+                    habitToDelete = null
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { habitToDelete = null }) { Text("Cancel") }
+            }
+        )
     }
 }

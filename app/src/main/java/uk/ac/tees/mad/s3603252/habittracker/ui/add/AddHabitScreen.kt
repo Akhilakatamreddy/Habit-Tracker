@@ -1,5 +1,11 @@
 package uk.ac.tees.mad.s3603252.habittracker.ui.add
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,10 +46,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.DayOfWeek
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import uk.ac.tees.mad.s3603252.habittracker.util.DayMask
@@ -53,8 +63,12 @@ private val habitColors = listOf(
     0xFFFB8C00.toInt(), 0xFFE53935.toInt(), 0xFF00897B.toInt()
 )
 
-private fun formatTime(minutes: Int): String =
-    String.format(Locale.getDefault(), "%02d:%02d", minutes / 60, minutes % 60)
+// Shows 14:30 on a 24-hour phone and 2:30 PM on a 12-hour phone.
+private fun formatTime(minutes: Int, is24Hour: Boolean): String {
+    val pattern = if (is24Hour) "HH:mm" else "h:mm a"
+    return LocalTime.of(minutes / 60, minutes % 60)
+        .format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -69,6 +83,15 @@ fun AddHabitScreen(
     // Minutes after midnight, or -1 for "no reminder".
     var reminder by rememberSaveable { mutableIntStateOf(-1) }
     var showTimePicker by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val is24Hour = DateFormat.is24HourFormat(context)
+
+    // Android 13+ asks the user for permission to show notifications.
+    // Whatever they answer, we still let them pick a time.
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { showTimePicker = true }
 
     val existing by viewModel.habit.collectAsStateWithLifecycle()
     val isEditing = viewModel.editingId != null
@@ -133,8 +156,18 @@ fun AddHabitScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(onClick = { showTimePicker = true }) {
-                    Text(if (reminder >= 0) formatTime(reminder) else "Set reminder time")
+                OutlinedButton(onClick = {
+                    val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            ContextCompat.checkSelfPermission(
+                                context, Manifest.permission.POST_NOTIFICATIONS
+                            ) != PackageManager.PERMISSION_GRANTED
+                    if (needsPermission) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        showTimePicker = true
+                    }
+                }) {
+                    Text(if (reminder >= 0) formatTime(reminder, is24Hour) else "Set reminder time")
                 }
                 if (reminder >= 0) {
                     TextButton(onClick = { reminder = -1 }) { Text("Clear") }
@@ -169,7 +202,7 @@ fun AddHabitScreen(
         val timeState = rememberTimePickerState(
             initialHour = initial / 60,
             initialMinute = initial % 60,
-            is24Hour = true
+            is24Hour = is24Hour
         )
         AlertDialog(
             onDismissRequest = { showTimePicker = false },

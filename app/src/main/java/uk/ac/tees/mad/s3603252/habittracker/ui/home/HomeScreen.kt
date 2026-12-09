@@ -36,18 +36,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import uk.ac.tees.mad.s3603252.habittracker.data.local.Habit
+import uk.ac.tees.mad.s3603252.habittracker.ui.theme.HabitTrackerTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
+// Connects the screen to the ViewModel. No drawing happens here.
 @Composable
 fun HomeScreen(
     onEdit: (Long) -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
+    HomeContent(
+        items = items,
+        onEdit = onEdit,
+        onSetDone = { habit, done -> viewModel.setDone(habit, done) },
+        onDelete = { habit -> viewModel.deleteHabit(habit) }
+    )
+}
+
+// Only draws what it is given, so it can be previewed.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeContent(
+    items: List<HabitItem>,
+    onEdit: (Long) -> Unit,
+    onSetDone: (Habit, Boolean) -> Unit,
+    onDelete: (Habit) -> Unit
+) {
     var habitToDelete by remember { mutableStateOf<Habit?>(null) }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Today") }) }) { padding ->
@@ -72,7 +91,7 @@ fun HomeScreen(
                             leadingContent = {
                                 Checkbox(
                                     checked = item.done,
-                                    onCheckedChange = { viewModel.setDone(item.habit, it) }
+                                    onCheckedChange = { onSetDone(item.habit, it) }
                                 )
                             },
                             headlineContent = {
@@ -112,13 +131,39 @@ fun HomeScreen(
             text = { Text("\"${habit.name}\" and its history will be removed.") },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.deleteHabit(habit)
+                    onDelete(habit)
                     habitToDelete = null
                 }) { Text("Delete") }
             },
             dismissButton = {
                 TextButton(onClick = { habitToDelete = null }) { Text("Cancel") }
             }
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HomeContentPreview() {
+    HabitTrackerTheme {
+        HomeContent(
+            items = listOf(
+                HabitItem(
+                    habit = Habit(id = 1, name = "Read 10 pages", colorArgb = 0xFF6750A4.toInt()),
+                    done = true,
+                    currentStreak = 5,
+                    bestStreak = 9
+                ),
+                HabitItem(
+                    habit = Habit(id = 2, name = "Walk an hour", colorArgb = 0xFF1E88E5.toInt()),
+                    done = false,
+                    currentStreak = 0,
+                    bestStreak = 3
+                )
+            ),
+            onEdit = {},
+            onSetDone = { _, _ -> },
+            onDelete = {}
         )
     }
 }

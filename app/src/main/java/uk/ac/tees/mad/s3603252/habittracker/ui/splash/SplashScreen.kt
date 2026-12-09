@@ -13,8 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import uk.ac.tees.mad.s3603252.habittracker.ui.theme.HabitTrackerTheme
 
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
@@ -40,5 +42,13 @@ fun SplashScreen(onFinished: () -> Unit) {
             style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.primary
         )
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun SplashScreenPreview() {
+    HabitTrackerTheme {
+        SplashScreen(onFinished = {})
     }
 }

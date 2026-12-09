@@ -6,11 +6,14 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import uk.ac.tees.mad.s3603252.habittracker.HabitTrackerApp
 import uk.ac.tees.mad.s3603252.habittracker.data.HabitRepository
 import uk.ac.tees.mad.s3603252.habittracker.data.local.Habit
@@ -19,7 +22,7 @@ import uk.ac.tees.mad.s3603252.habittracker.util.HistoryCalculator
 
 data class HabitStats(val habit: Habit, val history: History)
 
-class StatsViewModel(repository: HabitRepository) : ViewModel() {
+class StatsViewModel(private val repository: HabitRepository) : ViewModel() {
 
     private val todayEpochDay: Long = LocalDate.now().toEpochDay()
 
@@ -29,16 +32,25 @@ class StatsViewModel(repository: HabitRepository) : ViewModel() {
     ) { habits, logs ->
         val daysByHabit = logs.groupBy({ it.habitId }, { it.epochDay })
         habits.map { habit ->
+            val createdDay = Instant.ofEpochMilli(habit.createdAt)
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate()
+                .toEpochDay()
             HabitStats(
                 habit,
                 HistoryCalculator.lastDays(
                     doneDays = (daysByHabit[habit.id] ?: emptyList()).toSet(),
                     daysMask = habit.daysMask,
-                    today = todayEpochDay
+                    today = todayEpochDay,
+                    startDay = createdDay
                 )
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun deleteHabit(habit: Habit) {
+        viewModelScope.launch { repository.deleteHabit(habit) }
+    }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
