@@ -7,7 +7,7 @@ sealed class Screen(val route: String) {
     data object Home : Screen("home")
     data object AddHabit : Screen("add_habit")
     data object Stats : Screen("stats")
-    data object Settings : Screen("settings")
+    data object Settings : Screen("uk/ac/tees/mad/s3603252/habittracker/ui/settings")
 
     // The edit screen needs to know which habit to open.
     data object EditHabit : Screen("edit_habit/{habitId}") {
