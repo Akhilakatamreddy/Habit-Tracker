@@ -16,11 +16,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.google.firebase.auth.FirebaseAuth
 import uk.ac.tees.mad.s3603252.habittracker.ui.add.AddHabitScreen
+import uk.ac.tees.mad.s3603252.habittracker.ui.auth.AuthScreen
 import uk.ac.tees.mad.s3603252.habittracker.ui.home.HomeScreen
 import uk.ac.tees.mad.s3603252.habittracker.ui.settings.SettingsScreen
 import uk.ac.tees.mad.s3603252.habittracker.ui.splash.SplashScreen
@@ -41,10 +45,14 @@ fun AppNavHost() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
+    // No bottom bar on the splash and login screens.
+    val showBottomBar = currentRoute != null &&
+            currentRoute != Screen.Splash.route &&
+            currentRoute != Screen.Login.route
+
     Scaffold(
         bottomBar = {
-            // Hide the bar on the splash screen.
-            if (currentRoute != null && currentRoute != Screen.Splash.route) {
+            if (showBottomBar) {
                 NavigationBar {
                     bottomItems.forEach { item ->
                         NavigationBarItem(
@@ -73,8 +81,18 @@ fun AppNavHost() {
         ) {
             composable(Screen.Splash.route) {
                 SplashScreen(onFinished = {
-                    navController.navigate(Screen.Home.route) {
+                    // Signed in already? Go straight to Home. Otherwise show Login.
+                    val next = if (FirebaseAuth.getInstance().currentUser != null)
+                        Screen.Home.route else Screen.Login.route
+                    navController.navigate(next) {
                         popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                })
+            }
+            composable(Screen.Login.route) {
+                AuthScreen(onAuthenticated = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 })
             }
@@ -92,8 +110,20 @@ fun AppNavHost() {
                     }
                 })
             }
+            composable(
+                route = Screen.EditHabit.route,
+                arguments = listOf(navArgument("habitId") { type = NavType.LongType })
+            ) {
+                AddHabitScreen(onSaved = { navController.popBackStack() })
+            }
             composable(Screen.Stats.route) { StatsScreen() }
-            composable(Screen.Settings.route) { SettingsScreen() }
+            composable(Screen.Settings.route) {
+                SettingsScreen(onLoggedOut = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                    }
+                })
+            }
         }
     }
 }
