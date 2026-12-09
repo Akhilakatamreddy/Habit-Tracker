@@ -7,17 +7,26 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import uk.ac.tees.mad.s3603252.habittracker.data.prefs.LockStore
 import uk.ac.tees.mad.s3603252.habittracker.data.prefs.ThemeMode
 import uk.ac.tees.mad.s3603252.habittracker.data.prefs.ThemeStore
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val store = ThemeStore(application)
+    private val themeStore = ThemeStore(application)
+    private val lockStore = LockStore(application)
 
-    val themeMode: StateFlow<ThemeMode> = store.themeMode
+    val themeMode: StateFlow<ThemeMode> = themeStore.themeMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
 
+    val lockEnabled: StateFlow<Boolean> = lockStore.enabled
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     fun setThemeMode(mode: ThemeMode) {
-        viewModelScope.launch { store.set(mode) }
+        viewModelScope.launch { themeStore.set(mode) }
+    }
+
+    fun setLockEnabled(enabled: Boolean) {
+        viewModelScope.launch { lockStore.set(enabled) }
     }
 }
