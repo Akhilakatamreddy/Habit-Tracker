@@ -16,3 +16,4 @@ local.properties
 .idea/
 *.dmg
 Documentation/recordings/
+app/google-services.json
